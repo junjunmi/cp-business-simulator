@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #070711; color: #f8f6ff; }
+button { cursor: pointer; }
+.glass { background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.035)); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 16px 50px rgba(0,0,0,.22); backdrop-filter: blur(18px); }
+.noise { background-image: radial-gradient(rgba(255,255,255,.15) .6px, transparent .6px); background-size: 7px 7px; opacity: .12; }
+.neon-text { text-shadow: 0 0 24px rgba(236,72,153,.7); }
+.neon-border:hover { border-color: rgba(244,114,182,.75); box-shadow: 0 0 28px rgba(219,39,119,.16); transform: translateY(-2px); }
+.float-up { animation: float-up 1.8s ease-out forwards; }
+.rise { animation: rise .55s ease-out both; }
+.pulse-red { animation: pulse-red 1.5s ease-in-out infinite; }
+.marquee { animation: marquee 18s linear infinite; }
+@keyframes float-up { from { transform: translateY(0); opacity: 1 } to { transform: translateY(-24px); opacity: 0 } }
+@keyframes rise { from { transform: translateY(12px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+@keyframes pulse-red { 50% { box-shadow: 0 0 45px rgba(239,68,68,.32) } }
+@keyframes marquee { from { transform: translateY(0) } to { transform: translateY(-50%) } }
