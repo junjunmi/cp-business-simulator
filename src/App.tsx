@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Archive, ArrowRight, BarChart3, BellRing, BriefcaseBusiness, CheckCircle2, ChevronRight, Flame, Heart, LockKeyhole, MessageCircle, RotateCcw, Smartphone, Sparkles, Star, TrendingUp, Trophy, Users } from 'lucide-react'
 
-type StatKey = 'fans' | 'cpFans' | 'soloFans' | 'revenue' | 'heat' | 'risk' | 'intimacy' | 'sincerity' | 'contract' | 'clarity' | 'pressure'
+type StatKey = 'fans' | 'cpFans' | 'soloFans' | 'passerFans' | 'revenue' | 'heat' | 'risk' | 'intimacy' | 'sincerity' | 'contract' | 'clarity' | 'pressure'
 type Stats = Record<StatKey, number>
 type Delta = Partial<Stats>
 type Page = 'start' | 'game' | 'social' | 'ending'
@@ -14,10 +14,11 @@ type EraId = 1 | 2 | 3 | 4
 type Flow = 'briefing' | 'activity' | 'incident' | 'ready'
 type Plan = { title: string; desc: string; resource: string; tag: string; delta: Delta; hot: string }
 type ArchiveData = { highestCpFans: number; hottestTopic: string; hottestHeat: number; bestEnding: string; romances: string[]; endings: string[] }
+type BalanceLog = { week: number; source: string; delta: Delta }
 
-const initialStats: Stats = { fans: 14, cpFans: 8, soloFans: 6, revenue: 12, heat: 8, risk: 4, intimacy: 34, sincerity: 8, contract: 88, clarity: 92, pressure: 10 }
+const initialStats: Stats = { fans: 18, cpFans: 8, soloFans: 6, passerFans: 4, revenue: 12, heat: 8, risk: 4, intimacy: 34, sincerity: 8, contract: 88, clarity: 92, pressure: 10 }
 const statMeta: Record<StatKey, [string, string, typeof Users]> = {
-  fans: ['总粉丝', '万', Users], cpFans: ['CP粉', '万', Heart], soloFans: ['唯粉', '万', Users], revenue: ['商业进度', '', BriefcaseBusiness],
+  fans: ['总粉丝', '万', Users], cpFans: ['CP粉', '万', Heart], soloFans: ['唯粉', '万', Users], passerFans: ['路人粉', '万', Users], revenue: ['商业进度', '', BriefcaseBusiness],
   heat: ['热度', '', Flame], risk: ['风险', '', AlertTriangle], intimacy: ['关系', '', Sparkles], sincerity: ['真心', '', Heart],
   contract: ['契约', '', BriefcaseBusiness], clarity: ['清醒', '', Sparkles], pressure: ['压力', '', AlertTriangle],
 }
@@ -29,7 +30,7 @@ const soloComments = ['能不能独立行走？', '别再捆绑了。', '营业�
 const passerComments = ['本来不认识，但刷多了有点好嗑。', '一眼工业糖精。', '这对确实有点东西。', '内娱终于有能看的连续剧了。']
 const cpTypeComments: Record<string, string> = { '年上年下': '这种明目张胆的偏爱谁受得了。', '双强': '不是依附，是顶峰相见，双强最好嗑。', '冤家': '嘴上互怼，身体却永远先护住对方。', '救赎': '陪彼此走过低谷的人真的不一样。', '甜宠': '别解释了，这恋爱感已经溢出屏幕。', '破镜重圆': '他们看彼此的眼神里绝对有过去。' }
 const commercialLevels = ['查无此人', '小有水花', '热门营业 CP', '当红 CP', '顶流 CP'] as const
-const commercialLevel = (revenue: number) => commercialLevels[Math.min(4, Math.floor(revenue / 210))]
+const commercialLevel = (revenue: number) => commercialLevels[Math.min(4, Math.floor(revenue / 130))]
 const emptyArchive: ArchiveData = { highestCpFans: 0, hottestTopic: '暂无记录', hottestHeat: 0, bestEnding: '尚未解锁', romances: [], endings: [] }
 const eras: Record<EraId, { name: string; range: string; subtitle: string; target: string; resources: string[]; situation: string }> = {
   1: { name: '糊咖求生期', range: '0 - 50 万 CP 粉', subtitle: '没有团队推热搜，只能靠自己把第一批粉丝留下。', target: 'CP 粉达到 50 万', resources: ['同框直播', '评论区互动', '发同款', '合拍视频', '双人自拍'], situation: '超话还没有姓名。运营给你们一周时间，证明这对 CP 值得继续投入。' },
@@ -40,19 +41,19 @@ const eras: Record<EraId, { name: string; range: string; subtitle: string; targe
 function getEra(cpFans: number): EraId { return cpFans >= 500 ? 4 : cpFans >= 200 ? 3 : cpFans >= 50 ? 2 : 1 }
 const timelinePlans: Record<EraId, Plan[]> = {
   1: [
-    { title: '同框直播', desc: '自己开一场低成本直播，用自然互动积累第一批 CP 粉。', resource: '直播间', tag: '稳健', delta: { cpFans: 15, heat: 8, revenue: 8, intimacy: 3, risk: 2 }, hot: '#新人连麦有点好嗑#' },
-    { title: '评论区互动', desc: '在对方微博下面留一句只有熟人才会说的话。', resource: '微博评论区', tag: '安全', delta: { cpFans: 10, heat: 4, intimacy: 2, risk: -1 }, hot: '#评论区发现一颗糖#' },
-    { title: '合拍短视频', desc: '拍一支有记忆点的双人视频，赌一次小范围出圈。', resource: '短视频', tag: '进取', delta: { cpFans: 20, heat: 12, revenue: 5, risk: 4, pressure: 3 }, hot: '#十八线小情侣感#' },
+    { title: '同框直播', desc: '自己开一场低成本直播，用自然互动积累第一批 CP 粉。', resource: '直播间', tag: '稳健', delta: { cpFans: 10, heat: 6, revenue: 12, intimacy: 3, risk: 1 }, hot: '#新人连麦有点好嗑#' },
+    { title: '评论区互动', desc: '在对方微博下面留一句只有熟人才会说的话。', resource: '微博评论区', tag: '安全', delta: { cpFans: 6, heat: 3, revenue: 5, intimacy: 2, risk: -2 }, hot: '#评论区发现一颗糖#' },
+    { title: '合拍短视频', desc: '拍一支有记忆点的双人视频，赌一次小范围出圈。', resource: '短视频', tag: '进取', delta: { cpFans: 18, heat: 11, revenue: 16, risk: 5, pressure: 3 }, hot: '#十八线小情侣感#' },
   ],
   2: [
-    { title: '小杂志双人采访', desc: '第一次正式双采，让粉丝看到镜头外的默契。', resource: '小杂志', tag: '稳健', delta: { cpFans: 28, soloFans: 4, heat: 13, revenue: 32, intimacy: 4, risk: 4 }, hot: '#第一次双人采访#' },
-    { title: '接下品牌直播', desc: '品牌希望互动更甜一些，商业回报不错，但公司会盯得更紧。', resource: '小品牌合作', tag: '商业', delta: { cpFans: 35, soloFans: 7, heat: 18, revenue: 55, risk: 8, pressure: 5 }, hot: '#品牌直播营业过甜#' },
-    { title: '网剧花絮营业', desc: '借网剧拍摄放出自然花絮，路线更稳，也更容易吸引路人。', resource: '网剧花絮', tag: '口碑', delta: { cpFans: 25, soloFans: 8, heat: 15, revenue: 24, intimacy: 6, risk: 3 }, hot: '#网剧花絮比正片甜#' },
+    { title: '小杂志双人采访', desc: '第一次正式双采，让粉丝看到镜头外的默契。', resource: '小杂志', tag: '稳健', delta: { cpFans: 22, soloFans: 3, heat: 10, revenue: 38, intimacy: 4, risk: 3 }, hot: '#第一次双人采访#' },
+    { title: '接下品牌直播', desc: '品牌希望互动更甜一些，商业回报不错，但公司会盯得更紧。', resource: '小品牌合作', tag: '商业', delta: { cpFans: 30, soloFans: 5, heat: 16, revenue: 62, risk: 8, pressure: 5 }, hot: '#品牌直播营业过甜#' },
+    { title: '网剧花絮营业', desc: '借网剧拍摄放出自然花絮，路线更稳，也更容易吸引路人。', resource: '网剧花絮', tag: '口碑', delta: { cpFans: 18, soloFans: 5, heat: 11, revenue: 30, intimacy: 6, risk: 2 }, hot: '#网剧花絮比正片甜#' },
   ],
   3: [
-    { title: '红毯同框', desc: '用一次正式红毯制造名场面，热度很高，风险也开始放大。', resource: '红毯', tag: '高危', delta: { cpFans: 65, soloFans: 16, heat: 28, revenue: 75, risk: 15, pressure: 8 }, hot: '#红毯同框封神#' },
-    { title: '双人封面', desc: '杂志邀请拍摄双封。保持距离可以稳，靠近一点就可能爆。', resource: '双人封面', tag: '商业', delta: { cpFans: 52, soloFans: 10, heat: 22, revenue: 95, intimacy: 6, risk: 10 }, hot: '#双人封面宿命感#' },
-    { title: '大型综艺组队', desc: '在全网直播的综艺里只选对方，粉圈大战也会同步升级。', resource: '大型综艺', tag: '进取', delta: { cpFans: 72, soloFans: 22, heat: 32, revenue: 68, risk: 18, pressure: 10 }, hot: '#综艺组队只选对方#' },
+    { title: '红毯同框', desc: '用一次正式红毯制造名场面，热度很高，风险也开始放大。', resource: '红毯', tag: '高危', delta: { cpFans: 68, soloFans: 12, heat: 25, revenue: 92, risk: 16, pressure: 8 }, hot: '#红毯同框封神#' },
+    { title: '双人封面', desc: '杂志邀请拍摄双封。保持距离可以稳，靠近一点就可能爆。', resource: '双人封面', tag: '商业', delta: { cpFans: 48, soloFans: 8, heat: 19, revenue: 110, intimacy: 6, risk: 8 }, hot: '#双人封面宿命感#' },
+    { title: '大型综艺组队', desc: '在全网直播的综艺里只选对方，粉圈大战也会同步升级。', resource: '大型综艺', tag: '进取', delta: { cpFans: 82, soloFans: 18, heat: 30, revenue: 88, risk: 20, pressure: 10 }, hot: '#综艺组队只选对方#' },
   ],
   4: [
     { title: '国际活动控场', desc: '保持体面距离，巩固顶流商业价值，不再冒险追求短期爆点。', resource: '国际活动', tag: '守成', delta: { cpFans: 22, soloFans: 12, heat: 10, revenue: 110, risk: -8, contract: 4 }, hot: '#顶流 CP 国际同框#' },
@@ -78,26 +79,25 @@ const identityScenes: Record<string, SpecialSeed[]> = {
 }
 
 const optionDelta = (level: number, optionIndex: number): Delta => {
-  if (optionIndex === 0) return { cpFans: level * 2, revenue: level * 2, heat: level, risk: -level * 2, clarity: 4, contract: 1, pressure: -2 }
-  if (optionIndex === 1) return { fans: level * 2, cpFans: level * 4, soloFans: -level, revenue: level * 5, heat: level * 5, risk: level * 2, intimacy: level * 2, clarity: -1, pressure: level }
-  if (optionIndex === 2) return { fans: level * 5, cpFans: level * 8, soloFans: level * 3, revenue: level * 9, heat: level * 9, risk: level * 6, intimacy: level * 4, sincerity: level * 2, contract: -level * 2, clarity: -level * 3, pressure: level * 4 }
+  if (optionIndex === 0) return { cpFans: level, revenue: level * 2, heat: -level, risk: -level * 2, clarity: 4, contract: 1, pressure: -2 }
+  if (optionIndex === 1) return { fans: level * 2, cpFans: level * 8, soloFans: -level, revenue: level * 6, heat: level * 5, risk: level * 2, intimacy: level * 2, clarity: -1, pressure: level }
+  if (optionIndex === 2) return { fans: level * 5, cpFans: level * 18, soloFans: level * 3, revenue: level * 12, heat: level * 9, risk: level * 6, intimacy: level * 4, sincerity: level * 2, contract: -level * 2, clarity: -level * 3, pressure: level * 4 }
   return { fans: level * 8, cpFans: level * 12, soloFans: level * 6, revenue: level * 13, heat: level * 13, risk: level * 10, intimacy: level * 6, sincerity: level * 4, contract: -level * 4, clarity: -level * 6, pressure: level * 7 }
 }
 
-const makeSpecialScene = ([title, text, hot]: SpecialSeed, id: number, source: string): Scene => ({
-  id, level: 3, title, text, location: source,
+const makeSpecialScene = ([title, text, hot]: SpecialSeed, id: number, source: string, level = 2): Scene => ({
+  id, level, title, text, location: source,
   options: [
-    { text: '保持克制，把话题交回团队', tag: '安全', delta: optionDelta(2, 0), result: '你把场面稳稳收住。超话略有失望，但项目风险下降了。', hot },
-    { text: '留一点只有粉丝看得懂的暗示', tag: '暧昧', delta: optionDelta(2, 1), result: '你没有把话说满，评论区却已经开始逐帧分析。', hot },
-    { text: '顺势给镜头一个无法忽略的名场面', tag: '高危', delta: optionDelta(3, 2), result: `${title}被完整记录下来，专属热搜迅速上升。`, hot },
+    { text: '保持克制，把话题交回团队', tag: '安全', delta: optionDelta(level, 0), result: '你把场面稳稳收住。风险下降，但话题很快被新的热搜盖过去。', hot },
+    { text: '留一点只有粉丝看得懂的暗示', tag: '暧昧', delta: optionDelta(level, 1), result: '你没有把话说满，评论区却已经开始逐帧分析。', hot },
+    { text: '顺势给镜头一个无法忽略的名场面', tag: '核弹糖', delta: optionDelta(level, 2), result: `${title}被完整记录下来，专属热搜迅速上升。`, hot },
   ],
 })
 function getTimelineScene(game: GameState): Scene {
   const era = getEra(game.stats.cpFans)
   const pool = game.week % 2 === 0 ? cpScenes[game.profile.cpType] : identityScenes[game.profile.identity]
   const seed = pool[(game.week - 1) % pool.length]
-  const scene = makeSpecialScene(seed, 300 + game.week, game.week % 2 === 0 ? `${game.profile.cpType}临场` : `${game.profile.identity}主场`)
-  return { ...scene, level: era }
+  return makeSpecialScene(seed, 300 + game.week, game.week % 2 === 0 ? `${game.profile.cpType}临场` : `${game.profile.identity}主场`, era)
 }
 
 const romanceEvents: ActiveEvent[] = [
@@ -133,12 +133,12 @@ function getIncident(game: GameState): ActiveEvent {
 }
 
 function clampStats(stats: Stats): Stats {
-  return Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, Math.min(k === 'revenue' || k === 'fans' || k === 'cpFans' || k === 'soloFans' ? 9999 : 100, Math.max(0, Math.round(v)))])) as Stats
+  return Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, Math.min(k === 'revenue' || k === 'fans' || k === 'cpFans' || k === 'soloFans' || k === 'passerFans' ? 9999 : 100, Math.max(0, Math.round(v)))])) as Stats
 }
 function addDelta(stats: Stats, delta: Delta): Stats {
   const next = { ...stats }
   Object.entries(delta).forEach(([key, value]) => { next[key as StatKey] += value ?? 0 })
-  next.fans = next.cpFans + next.soloFans
+  next.fans = next.cpFans + next.soloFans + next.passerFans
   return clampStats(next)
 }
 function StartScreen({ onStart, openArchive }: { onStart: (profile: { role: string; cpType: string; identity: string }) => void; openArchive: () => void }) {
@@ -194,12 +194,18 @@ function GameDashboard({ game, setGame, choosePlan, chooseActivity, chooseIncide
           {game.flow === 'incident' && <IncidentCard event={game.currentIncident ?? getIncident(game)} onChoose={chooseIncident}/>}
           {game.flow === 'ready' && <div className="glass rise flex min-h-[360px] flex-col items-center justify-center rounded-3xl p-10 text-center"><Smartphone size={54} className="mb-5 text-pink-300"/><h2 className="text-3xl font-black">本周舆论正在发酵</h2><p className="mt-3 max-w-md text-sm leading-7 text-white/50">方案已经执行，突发事件也处理完了。打开手机，看看这一周留下了什么痕迹。</p><button onClick={toSocial} className="mt-8 flex items-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 px-7 py-4 font-bold">查看本周舆论反馈 <ChevronRight size={18}/></button></div>}
           <SecretPanel game={game} setGame={setGame}/>
+          <DebugPanel logs={game.balanceLogs}/>
         </section>
         <BarragePanel />
       </div>
     </div>
   </main>
 }
+function DebugPanel({ logs }: { logs: BalanceLog[] }) {
+  const [open, setOpen] = useState(false); const recent = logs.slice(-9)
+  return <section className="glass rounded-2xl p-4"><button onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-left"><div><p className="text-xs font-bold tracking-wider text-emerald-300">BALANCE DEBUG / 数值来源</p><p className="mt-1 text-[10px] text-white/30">开发调平面板 · 最近 {recent.length} 条记录</p></div><ChevronRight size={16} className={`transition ${open ? 'rotate-90' : ''}`}/></button>{open && <div className="mt-3 space-y-2">{recent.length ? recent.map((log, index) => <div key={`${log.week}-${log.source}-${index}`} className="rounded-xl border border-white/[.06] bg-black/20 p-3"><p className="text-[11px] font-bold text-white/70">W{log.week} · {log.source}</p><p className="mt-1 text-[10px] leading-5 text-white/40">{debugDelta(log.delta)}</p></div>) : <p className="text-xs text-white/30">完成本周方案后，这里会记录每一步变化。</p>}</div>}</section>
+}
+function debugDelta(delta: Delta) { return Object.entries(delta).filter(([,value]) => value).map(([key,value]) => `${statMeta[key as StatKey][0]} ${Number(value) > 0 ? '+' : ''}${value}`).join(' · ') || '无数值变化' }
 
 function EraHeader({ game, era }: { game: GameState; era: EraId }) {
   const current = eras[era]; const nextTarget = era === 1 ? 50 : era === 2 ? 200 : era === 3 ? 500 : null
@@ -228,13 +234,13 @@ function StoryChoiceCard({ scene, onChoose, result }: { scene: Scene; onChoose: 
 
 function StatsPanel({ stats, lastDelta }: { stats: Stats; lastDelta: Delta }) {
   return <aside className="space-y-3">
-    <StatGroup title="粉丝结构" subtitle="决定项目基本盘" keys={['cpFans', 'soloFans', 'fans']} stats={stats} lastDelta={lastDelta}/>
+    <StatGroup title="粉丝结构" subtitle="决定项目基本盘" keys={['cpFans', 'soloFans', 'passerFans', 'fans']} stats={stats} lastDelta={lastDelta}/>
     <StatGroup title="核心状态" subtitle={`商业等级 · ${commercialLevel(stats.revenue)}`} keys={['heat', 'risk', 'intimacy', 'sincerity']} stats={stats} lastDelta={lastDelta}/>
   </aside>
 }
-const publicTips: Partial<Record<StatKey, string>> = { cpFans: '嗑 CP 的核心粉丝', soloFans: '只支持个人的粉丝', fans: 'CP 粉与唯粉总量', heat: '出圈与热搜能力', risk: '舆论与曝光压力', intimacy: '配合度与关系稳定', sincerity: '假戏真做的程度' }
+const publicTips: Partial<Record<StatKey, string>> = { cpFans: '嗑 CP 的核心粉丝', soloFans: '只支持个人的粉丝', passerFans: '被热搜吸引的路人', fans: '三类粉丝的总量', heat: '出圈与热搜能力', risk: '舆论与曝光压力', intimacy: '配合度与关系稳定', sincerity: '假戏真做的程度' }
 function StatGroup({ title, subtitle, keys, stats, lastDelta }: { title: string; subtitle: string; keys: StatKey[]; stats: Stats; lastDelta: Delta }) {
-  return <section className="glass rounded-2xl p-4"><div className="mb-3 flex items-center gap-2"><BarChart3 size={16} className="text-pink-300"/><div><p className="text-sm font-bold">{title}</p><p className="text-[10px] text-white/35">{subtitle}</p></div></div><div className="space-y-2">{keys.map(key => { const [label, unit, Icon] = statMeta[key]; const delta = key === 'fans' ? (lastDelta.cpFans ?? 0) + (lastDelta.soloFans ?? 0) : lastDelta[key]; return <div key={key} className="relative rounded-xl border border-white/[.07] bg-white/[.035] p-3"><div className="flex items-center gap-2"><Icon size={14} className={key === 'risk' ? 'text-red-300' : 'text-pink-300'}/><p className="text-xs text-white/60">{label}</p><p className="ml-auto font-bold">{stats[key]}<span className="ml-1 text-[10px] text-white/35">{unit}</span></p>{delta ? <span key={`${key}-${stats[key]}`} className={`float-up absolute right-2 top-0 text-xs font-bold ${delta > 0 ? 'text-emerald-300' : 'text-red-300'}`}>{delta > 0 ? '+' : ''}{delta}</span> : null}</div><p className="mt-1 text-[10px] text-white/30">{publicTips[key]}</p></div>})}</div></section>
+  return <section className="glass rounded-2xl p-4"><div className="mb-3 flex items-center gap-2"><BarChart3 size={16} className="text-pink-300"/><div><p className="text-sm font-bold">{title}</p><p className="text-[10px] text-white/35">{subtitle}</p></div></div><div className="space-y-2">{keys.map(key => { const [label, unit, Icon] = statMeta[key]; const delta = key === 'fans' ? (lastDelta.cpFans ?? 0) + (lastDelta.soloFans ?? 0) + (lastDelta.passerFans ?? 0) : lastDelta[key]; return <div key={key} className="relative rounded-xl border border-white/[.07] bg-white/[.035] p-3"><div className="flex items-center gap-2"><Icon size={14} className={key === 'risk' ? 'text-red-300' : 'text-pink-300'}/><p className="text-xs text-white/60">{label}</p><p className="ml-auto font-bold">{stats[key]}<span className="ml-1 text-[10px] text-white/35">{unit}</span></p>{delta ? <span key={`${key}-${stats[key]}`} className={`float-up absolute right-2 top-0 text-xs font-bold ${delta > 0 ? 'text-emerald-300' : 'text-red-300'}`}>{delta > 0 ? '+' : ''}{delta}</span> : null}</div><p className="mt-1 text-[10px] text-white/30">{publicTips[key]}</p></div>})}</div></section>
 }
 
 function BarragePanel() { const all = [...barrage, ...barrage]; return <aside className="glass hidden h-[690px] overflow-hidden rounded-2xl p-4 xl:block"><div className="mb-4 flex items-center gap-2 text-sm font-bold"><MessageCircle size={17} className="text-purple-300"/> 实时舆论</div><div className="relative h-full overflow-hidden"><div className="marquee space-y-3">{all.map((text, i) => <div key={i} className={`rounded-xl border p-3 text-xs leading-5 ${i % 3 === 0 ? 'border-pink-400/20 bg-pink-500/10 text-pink-100' : 'border-white/[.06] bg-white/[.035] text-white/55'}`}><span className="mr-2 text-white/25">@{['超话巡逻员', '路人甲', '事业粉在线', '嗑学家'][i % 4]}</span>{text}</div>)}</div></div></aside> }
@@ -246,7 +252,7 @@ function SecretPanel({ game, setGame }: { game: GameState; setGame: (g: GameStat
 }
 
 function WeeklySocialPhone({ game, next }: { game: GameState; next: () => void }) {
-  const delta = game.weekDelta; const hots = game.weekMoments.slice(-4).map(m => m.hot); const highRisk = game.weekMoments.some(m => m.tag === '高危' || m.tag === '塌房预警'); const avoided = game.weekMoments.filter(m => m.tag === '安全' || m.tag === '稳健').length >= 1; const era = getEra(game.stats.cpFans)
+  const delta = game.weekDelta; const hots = game.weekMoments.slice(-4).map(m => m.hot); const highRisk = game.weekMoments.some(m => m.tag === '高危' || m.tag === '核弹糖' || m.tag === '塌房预警'); const avoided = game.weekMoments.filter(m => m.tag === '安全' || m.tag === '稳健').length >= 1; const era = getEra(game.stats.cpFans)
   return <main className="relative min-h-screen overflow-hidden px-4 py-7"><Background /><div className="relative mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[.75fr_1.25fr]">
     <section><Logo/><p className="mt-14 text-xs tracking-[.35em] text-pink-300">WEEKLY PUBLIC OPINION REPORT</p><h1 className="mt-4 text-4xl font-black leading-tight md:text-6xl">热搜不是结果。<br/><span className="bg-gradient-to-r from-pink-300 to-purple-400 bg-clip-text text-transparent">是下一周的筹码。</span></h1><p className="mt-5 max-w-md text-sm leading-7 text-white/50">每一次营业，都有人嗑到失眠，也有人连夜脱粉。经纪公司已生成本周舆论简报。</p>
       <button onClick={next} className="mt-8 flex items-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-4 font-bold">确认周报，进入下一周 <ArrowRight size={17}/></button></section>
@@ -269,22 +275,22 @@ function WeeklySocialPhone({ game, next }: { game: GameState; next: () => void }
 }
 
 function EndingScreen({ game, ending, reset }: { game: GameState; ending: Ending; reset: () => void }) {
-  return <main className="relative min-h-screen overflow-hidden px-5 py-10"><Background/><div className="relative mx-auto max-w-5xl"><Logo/><section className="glass mt-10 overflow-hidden rounded-[32px]"><div className={`px-7 py-10 md:px-12 ${ending.tone}`}><p className="text-xs tracking-[.35em] text-white/60">ENTERTAINMENT BREAKING NEWS</p><h1 className="mt-5 text-4xl font-black md:text-6xl">{ending.title}</h1><p className="mt-5 max-w-2xl leading-7 text-white/65">{ending.copy}</p></div><div className="grid gap-7 p-7 md:grid-cols-2 md:p-12"><div><h3 className="mb-4 font-bold">最终数值</h3><div className="grid grid-cols-3 gap-2">{(['cpFans','soloFans','fans','heat','risk','intimacy','sincerity'] as StatKey[]).map(k => <div key={k} className="rounded-xl bg-white/5 p-3"><p className="text-[10px] text-white/40">{statMeta[k][0]}</p><p className="mt-1 font-bold">{game.stats[k]}<span className="text-[10px] text-white/30">{statMeta[k][1]}</span></p></div>)}<div className="rounded-xl bg-amber-500/10 p-3"><p className="text-[10px] text-amber-200/50">商业等级</p><p className="mt-1 text-xs font-bold text-amber-200">{commercialLevel(game.stats.revenue)}</p></div></div></div><div><h3 className="mb-4 font-bold">名场面 TOP 3</h3><div className="space-y-2">{game.moments.slice(-3).reverse().map((m,i) => <div key={m.title+i} className="rounded-xl bg-pink-500/10 p-3 text-sm text-pink-100"><span className="mr-3 text-pink-400">0{i+1}</span>{m.title}</div>)}</div></div><div className="md:col-span-2"><p className="text-xs tracking-[.25em] text-white/35">粉丝最终评价</p><p className="mt-3 text-xl font-bold text-pink-200">“{ending.title.includes('塌房') ? '原来所有真情实感，最后都成了互联网考古素材。' : '这一季内娱连续剧，我愿意追到大结局。'}”</p></div><button onClick={reset} className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-4 font-bold"><RotateCcw size={17}/> 重新开始</button></div></section></div></main>
+  return <main className="relative min-h-screen overflow-hidden px-5 py-10"><Background/><div className="relative mx-auto max-w-5xl"><Logo/><section className="glass mt-10 overflow-hidden rounded-[32px]"><div className={`px-7 py-10 md:px-12 ${ending.tone}`}><p className="text-xs tracking-[.35em] text-white/60">ENTERTAINMENT BREAKING NEWS</p><h1 className="mt-5 text-4xl font-black md:text-6xl">{ending.title}</h1><p className="mt-5 max-w-2xl leading-7 text-white/65">{ending.copy}</p></div><div className="grid gap-7 p-7 md:grid-cols-2 md:p-12"><div><h3 className="mb-4 font-bold">最终数值</h3><div className="grid grid-cols-3 gap-2">{(['cpFans','soloFans','passerFans','fans','heat','risk','intimacy','sincerity'] as StatKey[]).map(k => <div key={k} className="rounded-xl bg-white/5 p-3"><p className="text-[10px] text-white/40">{statMeta[k][0]}</p><p className="mt-1 font-bold">{game.stats[k]}<span className="text-[10px] text-white/30">{statMeta[k][1]}</span></p></div>)}<div className="rounded-xl bg-amber-500/10 p-3"><p className="text-[10px] text-amber-200/50">商业等级</p><p className="mt-1 text-xs font-bold text-amber-200">{commercialLevel(game.stats.revenue)}</p></div></div></div><div><h3 className="mb-4 font-bold">名场面 TOP 3</h3><div className="space-y-2">{game.moments.slice(-3).reverse().map((m,i) => <div key={m.title+i} className="rounded-xl bg-pink-500/10 p-3 text-sm text-pink-100"><span className="mr-3 text-pink-400">0{i+1}</span>{m.title}</div>)}</div></div><div className="md:col-span-2"><p className="text-xs tracking-[.25em] text-white/35">粉丝最终评价</p><p className="mt-3 text-xl font-bold text-pink-200">“{ending.title.includes('塌房') ? '原来所有真情实感，最后都成了互联网考古素材。' : '这一季内娱连续剧，我愿意追到大结局。'}”</p></div><button onClick={reset} className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-600 px-6 py-4 font-bold"><RotateCcw size={17}/> 重新开始</button></div></section></div></main>
 }
 
 type EventOption = { text: string; delta: Delta; exposed?: boolean; unlink?: boolean; exposure?: number }
 type ActiveEvent = { title: string; text: string; trace?: string; options: readonly EventOption[] }
-type GameState = { page: Page; week: number; choice: number; flow: Flow; selectedPlan: Plan | null; currentIncident: ActiveEvent | null; unlockedEras: EraId[]; stats: Stats; profile: { role: string; cpType: string; identity: string }; moments: Moment[]; weekMoments: Moment[]; weekDelta: Delta; lastDelta: Delta; feedback: string; romance: Romance; exposure: number; weekTraces: string[]; exposed: boolean; unlinked: boolean; ending: Ending | null; event: ActiveEvent | null }
+type GameState = { page: Page; week: number; choice: number; flow: Flow; selectedPlan: Plan | null; currentIncident: ActiveEvent | null; unlockedEras: EraId[]; avoidanceWeeks: number; balanceLogs: BalanceLog[]; stats: Stats; profile: { role: string; cpType: string; identity: string }; moments: Moment[]; weekMoments: Moment[]; weekDelta: Delta; lastDelta: Delta; feedback: string; romance: Romance; exposure: number; weekTraces: string[]; exposed: boolean; unlinked: boolean; ending: Ending | null; event: ActiveEvent | null }
 type GameProps = { game: GameState; setGame: (g: GameState) => void; choosePlan: (plan: Plan) => void; chooseActivity: (o: Option) => void; chooseIncident: (o: EventOption) => void; toSocial: () => void; reset: () => void; openArchive: () => void }
 const emptyDelta: Delta = {}
 
-function createGame(profile = { role: '不固定', cpType: '双强', identity: '演员' }): GameState { return { page: 'start', week: 1, choice: 0, flow: 'briefing', selectedPlan: null, currentIncident: null, unlockedEras: [1], stats: initialStats, profile, moments: [], weekMoments: [], weekDelta: {}, lastDelta: {}, feedback: '', romance: null, exposure: 0, weekTraces: [], exposed: false, unlinked: false, ending: null, event: null } }
+function createGame(profile = { role: '不固定', cpType: '双强', identity: '演员' }): GameState { return { page: 'start', week: 1, choice: 0, flow: 'briefing', selectedPlan: null, currentIncident: null, unlockedEras: [1], avoidanceWeeks: 0, balanceLogs: [], stats: initialStats, profile, moments: [], weekMoments: [], weekDelta: {}, lastDelta: {}, feedback: '', romance: null, exposure: 0, weekTraces: [], exposed: false, unlinked: false, ending: null, event: null } }
 function restoreGame(saved: string | null): GameState {
   if (!saved) return createGame()
   try {
     const game = JSON.parse(saved) as Partial<GameState>
     const fallback = createGame(game.profile)
-    return { ...fallback, ...game, flow: game.flow ?? 'briefing', selectedPlan: game.selectedPlan ?? null, currentIncident: game.currentIncident ?? null, unlockedEras: game.unlockedEras ?? [getEra(game.stats?.cpFans ?? fallback.stats.cpFans)], stats: { ...fallback.stats, ...game.stats }, exposure: game.exposure ?? 0, weekTraces: game.weekTraces ?? [] }
+    return { ...fallback, ...game, flow: game.flow ?? 'briefing', selectedPlan: game.selectedPlan ?? null, currentIncident: game.currentIncident ?? null, unlockedEras: game.unlockedEras ?? [getEra(game.stats?.cpFans ?? fallback.stats.cpFans)], avoidanceWeeks: game.avoidanceWeeks ?? 0, balanceLogs: game.balanceLogs ?? [], stats: { ...fallback.stats, ...game.stats }, exposure: game.exposure ?? 0, weekTraces: game.weekTraces ?? [] }
   } catch {
     localStorage.removeItem('cp-simulator-save')
     return createGame()
@@ -297,8 +303,8 @@ function getEnding(game: GameState, force = false): Ending | null {
   if (game.exposed || (game.romance && (game.exposure >= 100 || s.risk >= 100))) return { title: game.romance === '营业对象' ? '史诗级诈骗 CP 塌房' : '爆嫂塌房，全网震荡', copy: '模糊的时间线终于被拼成实锤。代言撤退，热搜爆炸，曾经的糖点一夜之间全部变成审判材料。', tone: 'bg-gradient-to-r from-red-900/80 to-black' }
   if (game.unlinked || s.intimacy <= 0 || s.contract <= 0) return { title: '解绑单飞，CP 梦碎', copy: '项目在最热闹的时候戛然而止。有人庆祝终于独立行走，也有人留在超话里反复重播旧视频。', tone: 'bg-gradient-to-r from-slate-800 to-black' }
   if (s.risk >= 100) return { title: '舆论失控，项目紧急终止', copy: '热搜不再是筹码，而是一场无法扑灭的大火。经纪公司连夜暂停全部双人行程。', tone: 'bg-gradient-to-r from-red-900/80 to-black' }
-  if (s.soloFans > s.cpFans) return { title: '唯粉反噬，CP 梦碎', copy: '广场争吵最终压过了所有糖点。捆绑标签成为双方粉丝最不愿再提起的过去。', tone: 'bg-gradient-to-r from-blue-900/70 to-black' }
-  if (game.unlockedEras.includes(4) && s.cpFans >= 500 && commercialLevel(s.revenue) === '顶流 CP' && s.cpFans >= s.soloFans && s.risk < 80 && s.intimacy > 50) return s.sincerity > 80 && s.intimacy > 80 ? { title: '假戏真做，全网疯嗑', copy: '合约之外的眼神终于不再需要解释。你们拿到了事业，也悄悄拿到了比热搜更珍贵的东西。', tone: 'bg-gradient-to-r from-pink-800/80 to-purple-900/70' } : { title: '娱乐圈传说', copy: '从无人问津的直播间，到人人等待的国际活动，你们守住了顶流位置，也写下了一代人的追更记忆。', tone: 'bg-gradient-to-r from-purple-800/80 to-pink-800/70' }
+  if (game.week >= 6 && getEra(s.cpFans) >= 3 && s.soloFans > s.cpFans * 1.15) return { title: '唯粉反噬，CP 梦碎', copy: '广场争吵最终压过了所有糖点。捆绑标签成为双方粉丝最不愿再提起的过去。', tone: 'bg-gradient-to-r from-blue-900/70 to-black' }
+  if (game.unlockedEras.includes(4) && game.avoidanceWeeks < 5 && s.cpFans >= 500 && commercialLevel(s.revenue) === '顶流 CP' && s.cpFans >= s.soloFans && s.risk < 80 && s.intimacy > 50) return s.sincerity > 80 && s.intimacy > 80 ? { title: '假戏真做，全网疯嗑', copy: '合约之外的眼神终于不再需要解释。你们拿到了事业，也悄悄拿到了比热搜更珍贵的东西。', tone: 'bg-gradient-to-r from-pink-800/80 to-purple-900/70' } : { title: '娱乐圈传说', copy: '从无人问津的直播间，到人人等待的国际活动，你们守住了顶流位置，也写下了一代人的追更记忆。', tone: 'bg-gradient-to-r from-purple-800/80 to-pink-800/70' }
   if (force) {
     const era = getEra(s.cpFans)
     if (era === 3 || era === 4) return { title: '年度最热 CP', copy: '你们没有走到传说的最后一页，但已经成为这一年最难忘的娱乐圈故事。', tone: 'bg-gradient-to-r from-purple-900/80 to-black' }
@@ -310,10 +316,17 @@ function getEnding(game: GameState, force = false): Ending | null {
 
 function identityGrowth(identity: string, delta: Delta): Delta {
   const next = { ...delta }
-  if (identity === '演员') { next.heat = Math.round((next.heat ?? 0) * .9); next.revenue = Math.round((next.revenue ?? 0) * .9); if ((next.cpFans ?? 0) > 0) next.soloFans = (next.soloFans ?? 0) + 2 }
+  if (identity === '演员') { next.heat = Math.round((next.heat ?? 0) * .9); next.revenue = Math.round((next.revenue ?? 0) * .9); if ((next.cpFans ?? 0) > 0) next.passerFans = (next.passerFans ?? 0) + 2 }
   if (identity === '爱豆') { next.cpFans = Math.round((next.cpFans ?? 0) * 1.25); next.soloFans = Math.round((next.soloFans ?? 0) * 1.35); next.risk = Math.round((next.risk ?? 0) * 1.15) }
   if (identity === '主播') { next.revenue = Math.round((next.revenue ?? 0) * 1.35); next.heat = Math.round((next.heat ?? 0) * 1.2); next.risk = (next.risk ?? 0) + 2 }
   if (identity === '选秀新人') { next.cpFans = Math.round((next.cpFans ?? 0) * 1.2); next.intimacy = Math.round((next.intimacy ?? 0) * 1.35); next.sincerity = Math.round((next.sincerity ?? 0) * 1.35); next.pressure = (next.pressure ?? 0) + 3 }
+  return next
+}
+function progressionGrowth(game: GameState, delta: Delta): Delta {
+  const next = cpStyleGrowth(game.profile.cpType, identityGrowth(game.profile.identity, delta))
+  const bonus = [1, 1.06, 1.12, 1.18, 1.24][commercialLevels.indexOf(commercialLevel(game.stats.revenue))]
+  if ((next.cpFans ?? 0) > 0) next.cpFans = Math.round((next.cpFans ?? 0) * bonus)
+  if ((next.heat ?? 0) > 0) next.passerFans = (next.passerFans ?? 0) + Math.max(1, Math.round((next.heat ?? 0) / 8))
   return next
 }
 function cpStyleGrowth(cpType: string, delta: Delta): Delta {
@@ -327,15 +340,15 @@ function cpStyleGrowth(cpType: string, delta: Delta): Delta {
 }
 function beginRomance(game: GameState, romance: Romance): GameState {
   const effects: Record<Exclude<Romance, null>, { delta: Delta; exposure: number; trace: string }> = {
-    '营业对象': { delta: { sincerity: 16, intimacy: 14, risk: 8, pressure: -8 }, exposure: 10, trace: 'CP 粉观察：最近的眼神越来越不像演的。' },
-    '圈外恋人': { delta: { sincerity: 10, pressure: -12, risk: 3 }, exposure: 4, trace: '营销号暗示：某艺人私人行程出现神秘素人。' },
+    '营业对象': { delta: { sincerity: 16, intimacy: 14, heat: 12, risk: 12, pressure: -8 }, exposure: 12, trace: 'CP 粉观察：最近的眼神越来越不像演的。' },
+    '圈外恋人': { delta: { sincerity: 10, heat: 8, pressure: -12, risk: 8 }, exposure: 8, trace: '营销号暗示：某艺人私人行程出现神秘素人。' },
     '对家艺人': { delta: { sincerity: 8, heat: 18, risk: 18, cpFans: -12 }, exposure: 18, trace: '狗仔预告：两位看似毫无交集的艺人，私下关系并不简单。' },
-    '前任': { delta: { sincerity: 14, risk: 12, pressure: 5 }, exposure: 14, trace: '网友考古：旧照片时间线疑似出现同一个人。' },
-    '工作人员': { delta: { sincerity: 8, risk: 22, soloFans: 8 }, exposure: 28, trace: '匿名爆料：某艺人与身边工作人员关系过近。' },
+    '前任': { delta: { sincerity: 14, heat: 14, risk: 16, pressure: 5 }, exposure: 18, trace: '网友考古：旧照片时间线疑似出现同一个人。' },
+    '工作人员': { delta: { sincerity: 8, heat: 12, risk: 25, soloFans: 8 }, exposure: 30, trace: '匿名爆料：某艺人与身边工作人员关系过近。' },
   }
   if (!romance) return game
   const effect = effects[romance]
-  return { ...game, romance, stats: addDelta(game.stats, effect.delta), exposure: game.exposure + effect.exposure, weekTraces: [...game.weekTraces, effect.trace] }
+  return { ...game, romance, stats: addDelta(game.stats, effect.delta), exposure: game.exposure + effect.exposure, weekTraces: [...game.weekTraces, effect.trace], balanceLogs: [...game.balanceLogs, { week: game.week, source: `地下恋 · ${romance}`, delta: effect.delta }] }
 }
 
 function App() {
@@ -352,16 +365,16 @@ function App() {
   const reset = () => { localStorage.removeItem('cp-simulator-save'); setGame(createGame()) }
   const start = (profile: GameState['profile']) => setGame({ ...createGame(profile), page: 'game' })
   const choosePlan = (plan: Plan) => {
-    const delta = cpStyleGrowth(game.profile.cpType, identityGrowth(game.profile.identity, plan.delta)); const moment = { title: plan.title, hot: plan.hot, delta, tag: plan.tag, source: plan.resource }
-    setGame({ ...game, selectedPlan: plan, flow: 'activity', stats: addDelta(game.stats, delta), lastDelta: delta, weekDelta: mergeDelta(game.weekDelta, delta), moments: [...game.moments, moment], weekMoments: [...game.weekMoments, moment] })
+    const delta = progressionGrowth(game, plan.delta); const moment = { title: plan.title, hot: plan.hot, delta, tag: plan.tag, source: plan.resource }
+    setGame({ ...game, selectedPlan: plan, flow: 'activity', stats: addDelta(game.stats, delta), lastDelta: delta, weekDelta: mergeDelta(game.weekDelta, delta), moments: [...game.moments, moment], weekMoments: [...game.weekMoments, moment], balanceLogs: [...game.balanceLogs, { week: game.week, source: `营业方案 · ${plan.title}`, delta }] })
   }
   const chooseActivity = (option: Option) => {
-    const scene = getTimelineScene(game); const delta = cpStyleGrowth(game.profile.cpType, identityGrowth(game.profile.identity, option.delta)); const moment = { title: scene.title, hot: option.hot, delta, tag: option.tag, source: scene.location }
-    setGame({ ...game, flow: 'incident', currentIncident: getIncident({ ...game, stats: addDelta(game.stats, delta) }), stats: addDelta(game.stats, delta), lastDelta: delta, weekDelta: mergeDelta(game.weekDelta, delta), moments: [...game.moments, moment], weekMoments: [...game.weekMoments, moment], feedback: '' })
+    const scene = getTimelineScene(game); const delta = progressionGrowth(game, option.delta); const moment = { title: scene.title, hot: option.hot, delta, tag: option.tag, source: scene.location }
+    setGame({ ...game, flow: 'incident', currentIncident: getIncident({ ...game, stats: addDelta(game.stats, delta) }), stats: addDelta(game.stats, delta), lastDelta: delta, weekDelta: mergeDelta(game.weekDelta, delta), moments: [...game.moments, moment], weekMoments: [...game.weekMoments, moment], balanceLogs: [...game.balanceLogs, { week: game.week, source: `临场回应 · ${option.tag}`, delta }], feedback: '' })
   }
-  const chooseIncident = (option: EventOption) => setGame(g => ({ ...g, flow: 'ready', stats: addDelta(g.stats, option.delta), lastDelta: option.delta, weekDelta: mergeDelta(g.weekDelta, option.delta), exposure: Math.max(0, g.exposure + (option.exposure ?? 0)), weekTraces: g.currentIncident?.trace ? [...g.weekTraces, g.currentIncident.trace] : g.weekTraces, exposed: g.exposed || !!option.exposed, unlinked: g.unlinked || !!option.unlink, currentIncident: null }))
+  const chooseIncident = (option: EventOption) => setGame(g => { const delta = progressionGrowth(g, option.delta); return { ...g, flow: 'ready', stats: addDelta(g.stats, delta), lastDelta: delta, weekDelta: mergeDelta(g.weekDelta, delta), balanceLogs: [...g.balanceLogs, { week: g.week, source: `突发事件 · ${g.currentIncident?.title ?? '未知'}`, delta }], exposure: Math.max(0, g.exposure + (option.exposure ?? 0)), weekTraces: g.currentIncident?.trace ? [...g.weekTraces, g.currentIncident.trace] : g.weekTraces, exposed: g.exposed || !!option.exposed, unlinked: g.unlinked || !!option.unlink, currentIncident: null } })
   const toSocial = () => setGame({ ...game, page: 'social' })
-  const next = () => { const ending = getEnding(game, game.week >= 18); const era = getEra(game.stats.cpFans); const unlockedEras = game.unlockedEras.includes(era) ? game.unlockedEras : [...game.unlockedEras, era]; setGame(ending ? { ...game, page: 'ending', ending } : { ...game, page: 'game', week: game.week + 1, choice: 0, flow: 'briefing', selectedPlan: null, unlockedEras, weekMoments: [], weekDelta: {}, weekTraces: [], lastDelta: emptyDelta }) }
+  const next = () => { const cautiousWeek = ['安全', '口碑', '守成'].includes(game.selectedPlan?.tag ?? '') && game.weekMoments.some(moment => moment.tag === '安全'); const nextGame = { ...game, avoidanceWeeks: cautiousWeek ? game.avoidanceWeeks + 1 : game.avoidanceWeeks }; const ending = getEnding(nextGame, game.week >= 18); const era = getEra(game.stats.cpFans); const unlockedEras = game.unlockedEras.includes(era) ? game.unlockedEras : [...game.unlockedEras, era]; setGame(ending ? { ...nextGame, page: 'ending', ending } : { ...nextGame, page: 'game', week: game.week + 1, choice: 0, flow: 'briefing', selectedPlan: null, unlockedEras, weekMoments: [], weekDelta: {}, weekTraces: [], lastDelta: emptyDelta }) }
   const view = game.page === 'start' ? <StartScreen onStart={start} openArchive={() => setArchiveOpen(true)}/> : game.page === 'social' ? <WeeklySocialPhone game={game} next={next}/> : game.page === 'ending' && game.ending ? <EndingScreen game={game} ending={game.ending} reset={reset}/> : <GameDashboard game={game} setGame={setGame} choosePlan={choosePlan} chooseActivity={chooseActivity} chooseIncident={chooseIncident} toSocial={toSocial} reset={reset} openArchive={() => setArchiveOpen(true)}/>
   return <>{view}{archiveOpen && <ArchiveModal archive={archive} close={() => setArchiveOpen(false)}/>}</>
 }
